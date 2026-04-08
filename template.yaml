@@ -1,0 +1,38 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+
+Globals:
+  Api:
+    # This setting is CRITICAL to allow images to pass through API Gateway
+    BinaryMediaTypes:
+      - "image~1*" 
+
+Resources:
+  # 1. Create the S3 Bucket
+  MyPhotoBucket:
+    Type: AWS::S3::Bucket
+
+  # 2. Modify the default Function
+  HelloWorldFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: hello_world/
+      Handler: app.lambda_handler
+      Runtime: python3.14
+      Policies:
+        - S3CrudPolicy: # Gives Lambda permission to write to your bucket
+            BucketName: !Ref MyPhotoBucket
+      Environment:
+        Variables:
+          BUCKET_NAME: !Ref MyPhotoBucket
+      Events:
+        UploadApi:
+          Type: Api
+          Properties:
+            Path: /upload
+            Method: post
+
+Outputs:
+  UploadUrl:
+    Description: "API Gateway endpoint URL"
+    Value: !Sub "https://${ServerlessRestApi}.execute-api.${AWS::Region}://"
